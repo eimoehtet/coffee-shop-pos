@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Coffee } from "lucide-react";
+import { ChevronLeft, ChevronRight, Coffee } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ProductCard, type Product } from "@/components/ProductCard";
 import { Cart, type CartItem } from "@/components/Cart";
 import { CategoryFilter } from "@/components/CategoryFilter";
+import { Button } from "@/components/ui/button";
 import { posApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,27 +13,47 @@ const Index = () => {
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>(["All"]);
+  const [productPage, setProductPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [catalogError, setCatalogError] = useState("");
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    Promise.all([posApi.products(), posApi.categories()])
-      .then(([apiProducts, apiCategories]) => {
-        setProducts(apiProducts);
-        setCategories(["All", ...apiCategories.map((category) => category.name)]);
-      })
+    posApi.categories()
+      .then((apiCategories) => setCategories(["All", ...apiCategories.map((category) => category.name)]))
       .catch((error: unknown) => {
         setCatalogError(error instanceof Error ? error.message : "Could not load the menu");
-      })
-      .finally(() => setLoadingCatalog(false));
+      });
   }, []);
 
-  const filteredProducts =
-    activeCategory === "All"
-      ? products
-      : products.filter((p) => p.category === activeCategory);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingCatalog(true);
+    setCatalogError("");
+    posApi.products(productPage, 12, activeCategory === "All" ? undefined : activeCategory)
+      .then((result) => {
+        if (cancelled) return;
+        setProducts(result.products);
+        setProductPage(result.pagination.page);
+        setTotalPages(result.pagination.total_pages);
+        setTotalProducts(result.pagination.total_count);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setCatalogError(error instanceof Error ? error.message : "Could not load the menu");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCatalog(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeCategory, productPage]);
+
+  const changeCategory = (category: string) => {
+    setActiveCategory(category);
+    setProductPage(1);
+  };
 
   const addToCart = (product: Product) => {
     setCartItems((prev) => {
@@ -111,19 +132,26 @@ const Index = () => {
             <CategoryFilter
               categories={categories}
               activeCategory={activeCategory}
-              onCategoryChange={setActiveCategory}
+              onCategoryChange={changeCategory}
             />
 
             {catalogError && <div className="rounded-lg border border-destructive/40 bg-card p-4 text-sm text-destructive">Could not load the menu: {catalogError}. Start the Rails API and refresh the page.</div>}
             {loadingCatalog ? <div className="py-12 text-center text-muted-foreground">Loading menu…</div> : <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {filteredProducts.map((product) => (
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   onAdd={addToCart}
                 />
               ))}
-              {!catalogError && filteredProducts.length === 0 && <p className="col-span-full py-10 text-center text-muted-foreground">No products in this category.</p>}
+              {!catalogError && products.length === 0 && <p className="col-span-full py-10 text-center text-muted-foreground">No products in this category.</p>}
+            </div>}
+            {!loadingCatalog && !catalogError && totalPages > 1 && <div className="flex items-center justify-between border-t pt-4">
+              <p className="text-sm text-muted-foreground">Page {productPage} of {totalPages} · {totalProducts} products</p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setProductPage((page) => Math.max(1, page - 1))} disabled={productPage <= 1}><ChevronLeft className="mr-1 h-4 w-4" /> Previous</Button>
+                <Button variant="outline" size="sm" onClick={() => setProductPage((page) => Math.min(totalPages, page + 1))} disabled={productPage >= totalPages}>Next <ChevronRight className="ml-1 h-4 w-4" /></Button>
+              </div>
             </div>}
           </div>
 

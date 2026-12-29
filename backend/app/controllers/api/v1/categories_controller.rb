@@ -41,7 +41,11 @@ module Api
       end
 
       def serialize_category(category)
-        { id: category.id, name: category.name }
+        {
+          id: category.id,
+          name: category.name,
+          active_products_count: category.products.active.count
+        }
       end
     end
   end
