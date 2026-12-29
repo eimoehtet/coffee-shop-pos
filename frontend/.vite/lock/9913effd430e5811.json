@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/eimoehtet/Documents/coffee-shop-pos",
+  "configFile": null,
+  "mode": "development",
+  "pid": 80637,
+  "startTime": "darwin:Tue Dec 29 07:02:09 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}
