@@ -60,7 +60,15 @@ module Api
         end
 
         items.map do |item|
-          ActionController::Parameters.new(item).permit(:product_id, :quantity).to_h.symbolize_keys
+          item_params = if item.is_a?(ActionController::Parameters)
+            item
+          elsif item.is_a?(Hash)
+            ActionController::Parameters.new(item)
+          else
+            raise ActionController::BadRequest, "each item must be an object"
+          end
+
+          item_params.permit(:product_id, :quantity).to_h.symbolize_keys
         end
       end
 

@@ -25,9 +25,10 @@ Start the frontend from the `frontend/` directory with `npm install && npm run d
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/v1/products` | List active products |
-| GET | `/api/v1/products?category=Coffee` | Filter products by category |
-| GET | `/api/v1/products/:id` | Get one active product |
+| GET | `/api/v1/products?page=1&per_page=10` | List active products (maximum 100 per page) |
+| GET | `/api/v1/products?category=Coffee&page=1&per_page=10` | Filter products by category |
+| GET | `/api/v1/products?search=latte` | Search product or category names |
+| GET | `/api/v1/products/:id` | Get one product |
 | POST | `/api/v1/products` | Create a product |
 | PATCH | `/api/v1/products/:id` | Update a product |
 | DELETE | `/api/v1/products/:id` | Archive a product |
@@ -49,7 +50,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
   -d '{"items":[{"product_id":"1","quantity":2},{"product_id":"7","quantity":1}]}'
 ```
 
-The response contains `id`, `status`, `subtotal`, `tax`, `total`, `created_at`, and an `items` array. Invalid quantities or inactive/missing products return a JSON error response.
+Product list responses contain a `products` array and `pagination` metadata (`page`, `per_page`, `total_count`, and `total_pages`). The response to order creation contains `id`, `status`, `subtotal`, `tax`, `total`, `created_at`, and an `items` array. Invalid quantities or inactive/missing products return a JSON error response.
 
 ## Seed catalog
 
